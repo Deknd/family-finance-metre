@@ -3,7 +3,9 @@ package com.deknd.familyfinancemetre.flow.collection.service;
 import com.deknd.familyfinancemetre.core.collection.entity.LlmCollectionRequestEntity;
 import com.deknd.familyfinancemetre.core.collection.service.LlmCollectionRequestLifecycleService;
 import com.deknd.familyfinancemetre.flow.collection.client.N8nClient;
-import com.deknd.familyfinancemetre.flow.collection.client.N8nStartCollectionResult;
+import com.deknd.familyfinancemetre.flow.collection.model.Accepted;
+import com.deknd.familyfinancemetre.flow.collection.model.Failed;
+import com.deknd.familyfinancemetre.flow.collection.model.N8nStartCollectionResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -36,7 +38,7 @@ public class LlmCollectionRequestDispatchService {
 			requestToDispatch.getRequestPayload()
 		);
 
-		if (result instanceof N8nStartCollectionResult.Accepted accepted) {
+		if (result instanceof Accepted accepted) {
 			llmCollectionRequestLifecycleService.markAccepted(
 				requestToDispatch,
 				accepted.workflowRunId(),
@@ -45,7 +47,7 @@ public class LlmCollectionRequestDispatchService {
 			return result;
 		}
 
-		N8nStartCollectionResult.Failed failed = (N8nStartCollectionResult.Failed) result;
+		Failed failed = (Failed) result;
 		llmCollectionRequestLifecycleService.markFailed(
 			requestToDispatch,
 			failed.responsePayload(),

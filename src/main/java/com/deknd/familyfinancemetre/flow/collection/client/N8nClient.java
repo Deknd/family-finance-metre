@@ -1,5 +1,6 @@
 package com.deknd.familyfinancemetre.flow.collection.client;
 
+import com.deknd.familyfinancemetre.flow.collection.model.N8nStartCollectionResult;
 import com.fasterxml.jackson.databind.JsonNode;
 
 /**

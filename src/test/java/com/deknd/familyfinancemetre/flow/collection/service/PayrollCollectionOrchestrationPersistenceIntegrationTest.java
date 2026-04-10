@@ -10,10 +10,15 @@ import com.deknd.familyfinancemetre.core.payroll.entity.MemberPayrollScheduleEnt
 import com.deknd.familyfinancemetre.core.payroll.enums.PayrollScheduleType;
 import com.deknd.familyfinancemetre.core.payroll.repository.MemberPayrollScheduleRepository;
 import com.deknd.familyfinancemetre.flow.collection.client.N8nClient;
-import com.deknd.familyfinancemetre.flow.collection.client.N8nStartCollectionResult;
+import com.deknd.familyfinancemetre.flow.collection.model.Accepted;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,12 +32,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -209,7 +208,7 @@ class PayrollCollectionOrchestrationPersistenceIntegrationTest {
 			responsePayload.put("status", "accepted");
 			responsePayload.put("request_id", requestId);
 			responsePayload.put("workflow_run_id", workflowRunId);
-			return new N8nStartCollectionResult.Accepted(
+			return new Accepted(
 				"accepted",
 				requestId,
 				workflowRunId,

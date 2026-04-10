@@ -4,7 +4,9 @@ import com.deknd.familyfinancemetre.core.collection.entity.LlmCollectionRequestE
 import com.deknd.familyfinancemetre.core.collection.enums.LlmCollectionRequestStatus;
 import com.deknd.familyfinancemetre.core.collection.service.LlmCollectionRequestLifecycleService;
 import com.deknd.familyfinancemetre.flow.collection.client.N8nClient;
-import com.deknd.familyfinancemetre.flow.collection.client.N8nStartCollectionResult;
+import com.deknd.familyfinancemetre.flow.collection.model.Accepted;
+import com.deknd.familyfinancemetre.flow.collection.model.Failed;
+import com.deknd.familyfinancemetre.flow.collection.model.N8nStartCollectionResult;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.DisplayName;
@@ -36,7 +38,7 @@ class LlmCollectionRequestDispatchServiceTest {
 			llmCollectionRequestLifecycleService
 		);
 		LlmCollectionRequestEntity request = pendingRequest();
-		N8nStartCollectionResult.Accepted acceptedResult = new N8nStartCollectionResult.Accepted(
+		Accepted acceptedResult = new Accepted(
 			"accepted",
 			"99999999-9999-9999-9999-999999999999",
 			"n8n-run-001",
@@ -69,7 +71,7 @@ class LlmCollectionRequestDispatchServiceTest {
 			llmCollectionRequestLifecycleService
 		);
 		LlmCollectionRequestEntity request = pendingRequest();
-		N8nStartCollectionResult.Failed failedResult = new N8nStartCollectionResult.Failed(
+		Failed failedResult = new Failed(
 			401,
 			OBJECT_MAPPER.readTree("""
 				{
