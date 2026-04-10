@@ -1,5 +1,8 @@
 package com.deknd.familyfinancemetre.flow.collection.client;
 
+import com.deknd.familyfinancemetre.flow.collection.model.Accepted;
+import com.deknd.familyfinancemetre.flow.collection.model.Failed;
+import com.deknd.familyfinancemetre.flow.collection.model.N8nStartCollectionResult;
 import com.deknd.familyfinancemetre.shared.config.ApplicationProperties;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -69,7 +72,7 @@ class RestN8nClientTest {
 			requestPayload
 		);
 
-		assertThat(result).isInstanceOfSatisfying(N8nStartCollectionResult.Accepted.class, accepted -> {
+		assertThat(result).isInstanceOfSatisfying(Accepted.class, accepted -> {
 			assertThat(accepted.status()).isEqualTo("accepted");
 			assertThat(accepted.requestId()).isEqualTo("99999999-9999-9999-9999-999999999999");
 			assertThat(accepted.workflowRunId()).isEqualTo("n8n-run-001");
@@ -107,7 +110,7 @@ class RestN8nClientTest {
 			OBJECT_MAPPER.readTree("{\"request_id\":\"99999999-9999-9999-9999-999999999999\"}")
 		);
 
-		assertThat(result).isInstanceOfSatisfying(N8nStartCollectionResult.Failed.class, failed -> {
+		assertThat(result).isInstanceOfSatisfying(Failed.class, failed -> {
 			assertThat(failed.httpStatus()).isEqualTo(401);
 			assertThat(failed.responsePayload().at("/error/code").asText()).isEqualTo("INVALID_TOKEN");
 			assertThat(failed.errorMessage())
@@ -137,7 +140,7 @@ class RestN8nClientTest {
 			OBJECT_MAPPER.readTree("{\"request_id\":\"99999999-9999-9999-9999-999999999999\"}")
 		);
 
-		assertThat(result).isInstanceOfSatisfying(N8nStartCollectionResult.Failed.class, failed -> {
+		assertThat(result).isInstanceOfSatisfying(Failed.class, failed -> {
 			assertThat(failed.httpStatus()).isEqualTo(202);
 			assertThat(failed.responsePayload().at("/request_id").asText()).isEqualTo("different-request-id");
 			assertThat(failed.errorMessage()).contains("request_id");
@@ -172,7 +175,7 @@ class RestN8nClientTest {
 			OBJECT_MAPPER.readTree("{\"request_id\":\"99999999-9999-9999-9999-999999999999\"}")
 		);
 
-		assertThat(result).isInstanceOfSatisfying(N8nStartCollectionResult.Failed.class, failed -> {
+		assertThat(result).isInstanceOfSatisfying(Failed.class, failed -> {
 			assertThat(failed.httpStatus()).isNull();
 			assertThat(failed.responsePayload()).isNull();
 			assertThat(failed.errorMessage()).isNotBlank().contains("Не удалось вызвать webhook n8n");

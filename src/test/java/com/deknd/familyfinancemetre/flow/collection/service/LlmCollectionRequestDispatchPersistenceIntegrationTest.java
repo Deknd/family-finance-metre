@@ -13,7 +13,8 @@ import com.deknd.familyfinancemetre.core.payroll.entity.MemberPayrollScheduleEnt
 import com.deknd.familyfinancemetre.core.payroll.enums.PayrollScheduleType;
 import com.deknd.familyfinancemetre.core.payroll.repository.MemberPayrollScheduleRepository;
 import com.deknd.familyfinancemetre.flow.collection.client.N8nClient;
-import com.deknd.familyfinancemetre.flow.collection.client.N8nStartCollectionResult;
+import com.deknd.familyfinancemetre.flow.collection.model.Accepted;
+import com.deknd.familyfinancemetre.flow.collection.model.Failed;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -90,7 +91,7 @@ class LlmCollectionRequestDispatchPersistenceIntegrationTest {
 	void dispatchPendingRequestPersistsAcceptedLifecycleData() throws Exception {
 		LlmCollectionRequestEntity request = insertPendingRequest();
 		given(n8nClient.startCollection(request.getRequestId(), request.getRequestPayload()))
-			.willReturn(new N8nStartCollectionResult.Accepted(
+			.willReturn(new Accepted(
 				"accepted",
 				request.getRequestId(),
 				"n8n-run-001",
@@ -133,7 +134,7 @@ class LlmCollectionRequestDispatchPersistenceIntegrationTest {
 	void dispatchPendingRequestPersistsFailureLifecycleData() throws Exception {
 		LlmCollectionRequestEntity request = insertPendingRequest();
 		given(n8nClient.startCollection(request.getRequestId(), request.getRequestPayload()))
-			.willReturn(new N8nStartCollectionResult.Failed(
+			.willReturn(new Failed(
 				401,
 				OBJECT_MAPPER.readTree("""
 					{
