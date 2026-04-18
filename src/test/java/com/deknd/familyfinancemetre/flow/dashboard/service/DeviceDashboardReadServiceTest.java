@@ -1,5 +1,8 @@
 package com.deknd.familyfinancemetre.flow.dashboard.service;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.deknd.familyfinancemetre.flow.dashboard.dto.DeviceDashboardResponse;
 import com.deknd.familyfinancemetre.core.device.entity.DeviceEntity;
 import com.deknd.familyfinancemetre.core.snapshot.entity.FamilyDashboardSnapshotEntity;
@@ -8,6 +11,8 @@ import com.deknd.familyfinancemetre.core.snapshot.enums.DashboardStatus;
 import com.deknd.familyfinancemetre.flow.dashboard.exception.DashboardNotReadyException;
 import com.deknd.familyfinancemetre.core.device.repository.DeviceRepository;
 import com.deknd.familyfinancemetre.core.snapshot.repository.FamilyDashboardSnapshotRepository;
+import com.deknd.familyfinancemetre.shared.logging.LogFields;
+import com.deknd.familyfinancemetre.shared.logging.LogValues;
 import com.deknd.familyfinancemetre.shared.security.principal.DevicePrincipal;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,6 +25,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -54,6 +60,7 @@ class DeviceDashboardReadServiceTest {
 	@Test
 	@DisplayName("Возвращает готовый payload dashboard и обновляет время последнего успешного запроса устройства")
 	void readDashboardReturnsMappedDashboardPayloadAndUpdatesDeviceLastSeenAt() {
+		ListAppender<ILoggingEvent> appender = attachListAppender();
 		DevicePrincipal devicePrincipal = new DevicePrincipal(DEVICE_ID, FAMILY_ID, "Kitchen display");
 		DeviceEntity device = new DeviceEntity();
 		FamilyDashboardSnapshotEntity snapshot = new FamilyDashboardSnapshotEntity();
@@ -73,7 +80,12 @@ class DeviceDashboardReadServiceTest {
 		given(clock.instant()).willReturn(FIXED_CLOCK.instant());
 		given(clock.getZone()).willReturn(FIXED_CLOCK.getZone());
 
-		DeviceDashboardResponse response = deviceDashboardReadService.readDashboard(devicePrincipal);
+		DeviceDashboardResponse response;
+		try {
+			response = deviceDashboardReadService.readDashboard(devicePrincipal);
+		} finally {
+			detachListAppender(appender);
+		}
 
 		assertThat(response.generatedAt()).isEqualTo(OffsetDateTime.parse("2026-03-22T12:15:30+05:00"));
 		assertThat(response.deviceId()).isEqualTo(DEVICE_ID.toString());
@@ -89,21 +101,48 @@ class DeviceDashboardReadServiceTest {
 		));
 		assertThat(response.display()).isEqualTo(new DeviceDashboardResponse.Display("RUB", "22.03 12:15"));
 		assertThat(device.getLastSeenAt()).isEqualTo(OffsetDateTime.now(FIXED_CLOCK));
+		assertThat(appender.list).singleElement()
+			.satisfies(event -> {
+				assertThat(keyValue(event, LogFields.EVENT)).isEqualTo("device_dashboard_served");
+				assertThat(keyValue(event, LogFields.RESULT)).isEqualTo(LogValues.COMPLETED_RESULT);
+				assertThat(keyValue(event, LogFields.DEVICE_ID)).isEqualTo(DEVICE_ID);
+				assertThat(keyValue(event, LogFields.FAMILY_ID)).isEqualTo(FAMILY_ID);
+				assertThat(keyValue(event, LogFields.DASHBOARD_STATUS)).isEqualTo("warning");
+			});
+		assertThat(appender.list)
+			.extracting(ILoggingEvent::getFormattedMessage)
+			.noneMatch(message -> message.contains("210000")
+				|| message.contains("90000")
+				|| message.contains("Внимание")
+				|| message.contains("Подушка ниже комфортной зоны"));
 	}
 
 	@Test
 	@DisplayName("Не обновляет last seen и бросает доменную ошибку, если для семьи еще нет dashboard snapshot")
 	void readDashboardThrowsWhenFamilySnapshotDoesNotExist() {
+		ListAppender<ILoggingEvent> appender = attachListAppender();
 		DevicePrincipal devicePrincipal = new DevicePrincipal(DEVICE_ID, FAMILY_ID, "Kitchen display");
 
 		given(familyDashboardSnapshotRepository.findFirstByFamilyIdOrderByPeriodYearDescPeriodMonthDesc(FAMILY_ID))
 			.willReturn(Optional.empty());
 
-		assertThatThrownBy(() -> deviceDashboardReadService.readDashboard(devicePrincipal))
-			.isInstanceOf(DashboardNotReadyException.class)
-			.hasMessage(DashboardNotReadyException.ERROR_MESSAGE);
+		try {
+			assertThatThrownBy(() -> deviceDashboardReadService.readDashboard(devicePrincipal))
+				.isInstanceOf(DashboardNotReadyException.class)
+				.hasMessage(DashboardNotReadyException.ERROR_MESSAGE);
+		} finally {
+			detachListAppender(appender);
+		}
 
 		verifyNoInteractions(deviceRepository, clock);
+		assertThat(appender.list).singleElement()
+			.satisfies(event -> {
+				assertThat(keyValue(event, LogFields.EVENT)).isEqualTo("device_dashboard_rejected");
+				assertThat(keyValue(event, LogFields.RESULT)).isEqualTo(LogValues.NOT_READY_RESULT);
+				assertThat(keyValue(event, LogFields.ERROR_CODE)).isEqualTo(DashboardNotReadyException.ERROR_CODE);
+				assertThat(keyValue(event, LogFields.DEVICE_ID)).isEqualTo(DEVICE_ID);
+				assertThat(keyValue(event, LogFields.FAMILY_ID)).isEqualTo(FAMILY_ID);
+			});
 	}
 
 	@Test
@@ -139,6 +178,27 @@ class DeviceDashboardReadServiceTest {
 		family.setTimezone(timezone);
 		family.setCurrencyCode(currencyCode);
 		return family;
+	}
+
+	private ListAppender<ILoggingEvent> attachListAppender() {
+		Logger logger = (Logger) org.slf4j.LoggerFactory.getLogger(DeviceDashboardReadService.class);
+		ListAppender<ILoggingEvent> appender = new ListAppender<>();
+		appender.start();
+		logger.addAppender(appender);
+		return appender;
+	}
+
+	private void detachListAppender(ListAppender<ILoggingEvent> appender) {
+		Logger logger = (Logger) org.slf4j.LoggerFactory.getLogger(DeviceDashboardReadService.class);
+		logger.detachAppender(appender);
+	}
+
+	private Object keyValue(ILoggingEvent event, String key) {
+		return List.copyOf(event.getKeyValuePairs()).stream()
+			.filter(keyValuePair -> keyValuePair.key.equals(key))
+			.findFirst()
+			.map(keyValuePair -> keyValuePair.value)
+			.orElse(null);
 	}
 }
 
