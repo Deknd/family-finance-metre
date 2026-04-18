@@ -1,10 +1,12 @@
 package com.deknd.familyfinancemetre.shared.security;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -60,6 +62,24 @@ class SecurityIntegrationTest {
 		insertFamily();
 		insertDevice(ACTIVE_DEVICE_ID, "Hall display", "local-device-token-family-001", "active");
 		insertDevice(DISABLED_DEVICE_ID, "Kitchen display", "disabled-device-token", "disabled");
+	}
+
+	@Test
+	@DisplayName("Actuator loggers доступен без аутентификации и позволяет менять уровень логирования")
+	void actuatorLoggersAllowsRuntimeLevelChangeWithoutAuthentication() throws Exception {
+		mockMvc.perform(post("/actuator/loggers/com.deknd.familyfinancemetre")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"configuredLevel\":\"DEBUG\"}"))
+			.andExpect(status().isNoContent());
+
+		mockMvc.perform(get("/actuator/loggers/com.deknd.familyfinancemetre"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.configuredLevel").value("DEBUG"));
+
+		mockMvc.perform(post("/actuator/loggers/com.deknd.familyfinancemetre")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"configuredLevel\":\"INFO\"}"))
+			.andExpect(status().isNoContent());
 	}
 
 	@Test

@@ -27,7 +27,7 @@ public class SecurityConfiguration {
 		DeviceAuthenticationFilter deviceAuthenticationFilter,
 		N8nApiKeyAuthenticationFilter n8nApiKeyAuthenticationFilter,
 		JsonAuthenticationEntryPoint jsonAuthenticationEntryPoint
-	) throws Exception {
+	) {
 		http
 			.csrf(AbstractHttpConfigurer::disable)
 			.formLogin(AbstractHttpConfigurer::disable)
@@ -38,7 +38,7 @@ public class SecurityConfiguration {
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(jsonAuthenticationEntryPoint))
 			.authorizeHttpRequests(authorize -> authorize
-				.requestMatchers("/actuator/health", "/error").permitAll()
+				.requestMatchers("/actuator/health", "/actuator/loggers", "/actuator/loggers/**", "/error").permitAll()
 				.requestMatchers("/api/v1/device/**").authenticated()
 				.requestMatchers("/api/v1/intake/**").authenticated()
 				.anyRequest().denyAll()

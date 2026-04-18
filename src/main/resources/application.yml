@@ -17,7 +17,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,loggers
 
 app:
   timezone: ${APP_TIMEZONE:Europe/Moscow}
